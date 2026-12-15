@@ -19,6 +19,24 @@ public class BookCopyController {
         this.service = service;
     }
 
+    /** List copies: GET /api/book-copies, or GET /api/book-copies?bookId=5 for one book. */
+    @GetMapping
+    public List<BookCopy> list(@RequestParam(value = "bookId", required = false) Long bookId) {
+        return service.list(bookId);
+    }
+
+    /** Issue one specific copy (by copy id). Called by circulation-service on approval. */
+    @PostMapping("/{copyId}/issue")
+    public BookCopy issueCopy(@PathVariable Long copyId) {
+        return service.issueCopy(copyId);
+    }
+
+    /** Release one specific copy (by copy id). Called by circulation-service on return. */
+    @PostMapping("/{copyId}/release")
+    public BookCopy releaseCopy(@PathVariable Long copyId) {
+        return service.releaseCopy(copyId);
+    }
+
     /** API #1: create copies */
     @PostMapping("/bulk")
     public List<BookCopy> createCopies(@Valid @RequestBody CreateCopiesRequest req) {

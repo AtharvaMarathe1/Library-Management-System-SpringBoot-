@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -53,6 +54,16 @@ public class Book_Controller {
 	
 	
 
+@DeleteMapping("/{id}")
+public ResponseEntity<Void> deleteBook(@PathVariable("id") int id) {
+    try {
+        bs.findbookbybid(id);
+    } catch (BookException ex) {
+        return ResponseEntity.notFound().build();
+    }
+    bs.deletebookbyid(id);
+    return ResponseEntity.noContent().build();
+}
 @PutMapping
 public ResponseEntity<Book> updateBook(@RequestBody Book book) {
 //    if (book.getBookid() <= 0) {

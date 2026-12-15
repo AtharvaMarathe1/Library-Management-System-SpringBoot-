@@ -1,5 +1,4 @@
 package com.libra.userService.controller;
-import org.springframework.*;
 
 
 import jakarta.validation.Valid;
@@ -58,5 +57,27 @@ public class AuthControler {
 		HttpSession session = request.getSession(true);
 		session.setAttribute("user", user1);
 		return user1;
+	}
+
+	// Ends the session started by /login or /register.
+	@PostMapping("/logout")
+	public ResponseEntity<Void> logout(HttpServletRequest request) {
+		HttpSession session = request.getSession(false);
+		if (session != null) {
+			session.invalidate();
+		}
+		return ResponseEntity.noContent().build();
+	}
+
+	// Returns the logged-in user, or 401 when there is no session.
+	// The admin UI calls this on load to restore a login.
+	@GetMapping("/me")
+	public ResponseEntity<Users> me(HttpServletRequest request) {
+		HttpSession session = request.getSession(false);
+		Users user = session == null ? null : (Users) session.getAttribute("user");
+		if (user == null) {
+			return ResponseEntity.status(401).build();
+		}
+		return ResponseEntity.ok(user);
 	}
 }

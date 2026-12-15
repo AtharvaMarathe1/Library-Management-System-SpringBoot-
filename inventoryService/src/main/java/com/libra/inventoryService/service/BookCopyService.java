@@ -1,6 +1,9 @@
 package com.libra.inventoryService.service;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.libra.inventoryService.model.BookCopy;
@@ -75,6 +78,35 @@ public class BookCopyService {
         issued.setStatus(BookCopyStatus.ISSUED);
 
         return new SwapResult(returned, issued);
+    }
+
+    /** All copies, or only the copies of one book when bookId is given. */
+    public List<BookCopy> list(Long bookId) {
+        if (bookId == null) {
+            return repo.findAll(Sort.by("bookId", "copyNumber"));
+        }
+        return repo.findByBookIdOrderByCopyNumberAsc(bookId);
+    }
+
+    /** One specific copy: NOT_ISSUED -> ISSUED. Used when a borrow request is approved. */
+    @Transactional
+    public BookCopy issueCopy(Long copyId) {
+        BookCopy copy = repo.findByIdForUpdate(copyId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Book copy " + copyId + " not found"));
+        if (copy.getStatus() == BookCopyStatus.ISSUED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Book copy " + copyId + " is already issued");
+        }
+        copy.setStatus(BookCopyStatus.ISSUED);
+        return copy;
+    }
+
+    /** One specific copy: ISSUED -> NOT_ISSUED. Used when a borrowed book is returned. */
+    @Transactional
+    public BookCopy releaseCopy(Long copyId) {
+        BookCopy copy = repo.findByIdForUpdate(copyId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Book copy " + copyId + " not found"));
+        copy.setStatus(BookCopyStatus.NOT_ISSUED);
+        return copy;
     }
 
     public record SwapResult(BookCopy returnedCopy, BookCopy issuedCopy) {}
