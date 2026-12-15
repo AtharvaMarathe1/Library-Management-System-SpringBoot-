@@ -31,7 +31,8 @@ export default function Libraries() {
   const libraries = pageContent(data?.libraries);
   const users = data?.users || [];
   const books = data?.books || [];
-  const userName = (id) => users.find((u) => Number(u.id) === Number(id))?.name;
+  // A librarian's library is stored on their account (Members page), so read it from there.
+  const librariansOf = (id) => users.filter((u) => u.role === 'LIBRARIAN' && Number(u.libraryId) === Number(id));
   const bookCount = (id) => books.filter((b) => Number(b.libraryid) === Number(id)).length;
 
   async function remove(lib) {
@@ -69,7 +70,11 @@ export default function Libraries() {
                   <tr key={l.libraryId}>
                     <td><div className="cell-main">{l.libraryName}</div><div className="cell-sub mono">id {l.libraryId}</div></td>
                     <td className="muted">{l.libraryAddress}</td>
-                    <td>{l.librarianId ? (userName(l.librarianId) || `User #${l.librarianId}`) : <span className="muted">Not assigned</span>}</td>
+                    <td>
+                      {librariansOf(l.libraryId).length
+                        ? librariansOf(l.libraryId).map((u) => <div key={u.id}>{u.name}</div>)
+                        : <span className="muted">Not assigned</span>}
+                    </td>
                     <td>{bookCount(l.libraryId)}</td>
                     <td className="actions">
                       <button className="btn btn-sm" onClick={() => setEditing(l)}>Edit</button>
@@ -104,7 +109,7 @@ function LibraryForm({ lib, onClose, onSaved }) {
     const body = { libraryName: name.trim(), libraryAddress: address.trim() };
     try {
       if (isNew) await api.addLibrary(body);
-      else await api.updateLibrary(lib.libraryId, body); // librarianId left out: assigning is not available yet
+      else await api.updateLibrary(lib.libraryId, body); // librarians are assigned on the Members page
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -125,7 +130,7 @@ function LibraryForm({ lib, onClose, onSaved }) {
         <ErrorBox errors={error} />
         <Field label="Name"><input className="input" required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Address"><textarea className="input" required maxLength={255} rows={3} value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Assigning a librarian is not available yet: library-service cannot look up users.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>To assign a librarian, go to Members and set their role to LIBRARIAN or use “Change library”.</p>
       </form>
     </Modal>
   );
