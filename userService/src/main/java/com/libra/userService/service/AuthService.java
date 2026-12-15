@@ -35,6 +35,11 @@ public class AuthService {
         return userRepository.save(user);
     }
 
+    /** The current saved version of a user (role or library may have changed since login). */
+    public java.util.Optional<Users> reload(long id) {
+        return userRepository.findById(id);
+    }
+
     public Users login(LoginDTO loginDTO) {
         Users user = userRepository.findUserByEmail(loginDTO.getEmail())
             .orElseThrow(() -> new UserServiceException("User not found"));

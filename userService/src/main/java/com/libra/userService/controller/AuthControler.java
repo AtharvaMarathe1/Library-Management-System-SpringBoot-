@@ -78,6 +78,13 @@ public class AuthControler {
 		if (user == null) {
 			return ResponseEntity.status(401).build();
 		}
-		return ResponseEntity.ok(user);
+		// Reload so a role or library change made by the admin shows up without signing in again.
+		Users fresh = authService.reload(user.getId()).orElse(null);
+		if (fresh == null) {
+			session.invalidate();
+			return ResponseEntity.status(401).build();
+		}
+		session.setAttribute("user", fresh);
+		return ResponseEntity.ok(fresh);
 	}
 }

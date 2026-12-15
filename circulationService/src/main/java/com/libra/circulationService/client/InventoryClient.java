@@ -6,14 +6,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 
 import com.libra.circulationService.DTO.BookCopyDto;
 
-/**
- * Calls inventoryService through Eureka (no fixed URL).
- *
- * Note: inventoryService registers itself as "library-service" in its
- * application.properties (the inventory and library names are swapped),
- * so that is the name used here.
- */
-@FeignClient(name = "library-service")
+/** Calls inventoryService (book copies) through Eureka (no fixed URL). */
+@FeignClient(name = "inventory-service")
 public interface InventoryClient {
 
     /** Locks the lowest-numbered on-shelf copy of the book (-> RESERVED). */

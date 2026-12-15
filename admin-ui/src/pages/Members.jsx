@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, pageContent } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
@@ -15,6 +16,13 @@ export default function Members() {
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get('new')) {
+      setAdding(true);
+      setParams({}, { replace: true });
+    }
+  }, [params, setParams]);
   const [assigning, setAssigning] = useState(null); // user who becomes / stays LIBRARIAN
 
   const users = data?.users || [];

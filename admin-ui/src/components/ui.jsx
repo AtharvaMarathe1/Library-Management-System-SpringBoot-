@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
+import { useAuth } from '../auth.jsx';
+import { applyScope } from '../lookup.js';
 
 // Loads data from one or more API calls and keeps loading/error state.
 export function useLoad(loader, deps = []) {
@@ -19,6 +21,13 @@ export function useLoad(loader, deps = []) {
 
   useEffect(() => { reload(); }, [reload]);
   return { data, error, loading, reload, setData };
+}
+
+// useLoad, then limited to the signed-in librarian's library (admins see everything).
+export function useScopedLoad(loader, deps = []) {
+  const { scope } = useAuth();
+  const result = useLoad(loader, deps);
+  return { ...result, data: applyScope(result.data, scope) };
 }
 
 // Like Promise.all, but one failing service does not hide the others.

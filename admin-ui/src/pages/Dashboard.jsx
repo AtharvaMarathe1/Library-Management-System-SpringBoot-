@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import { copyStats, Empty, ErrorBox, formatDate, loadAll, PageHeader, Pill, useLoad } from '../components/ui.jsx';
+import { copyStats, Empty, ErrorBox, formatDate, loadAll, PageHeader, Pill, useScopedLoad } from '../components/ui.jsx';
 import { makeLookup, sortBorrows } from '../lookup.js';
 
 function greeting() {
@@ -12,10 +12,11 @@ function greeting() {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth();
-  const { data, loading, reload } = useLoad(() => loadAll({
-    books: api.books, copies: () => api.copies(), borrows: api.borrows, users: api.users,
+  const { user, isAdmin } = useAuth();
+  const { data, loading, reload } = useScopedLoad(() => loadAll({
+    books: api.books, copies: () => api.copies(), borrows: api.borrows, users: api.users, libraries: () => api.libraries(),
   }));
+  const myLibrary = isAdmin ? null : (data?.libraries || [])[0];
   const [filter, setFilter] = useState('ALL');
   const [actionError, setActionError] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -64,7 +65,8 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title={`${greeting()}, ${user.name.split(' ')[0]}`} subtitle="Here is what needs your attention today.">
+      <PageHeader title={`${greeting()}, ${user.name.split(' ')[0]}`} subtitle={isAdmin ? 'Here is what needs your attention today.'
+        : myLibrary ? `Showing ${myLibrary.libraryName} only.` : 'You are not assigned to a library yet. Ask the admin to assign you one.'}>
         <button className="btn" onClick={reload} disabled={loading}><Icon name="refresh" /> Refresh</button>
         <Link className="btn btn-primary" to="/books?new=1"><Icon name="plus" /> Add book</Link>
       </PageHeader>
@@ -143,8 +145,14 @@ export default function Dashboard() {
             <h2 style={{ fontSize: 18 }}>Quick actions</h2>
             <Link className="quick" to="/borrows?new=1">Create a borrow request <span className="muted">→</span></Link>
             <Link className="quick" to="/copies">Add copies of a book <span className="muted">→</span></Link>
-            <Link className="quick" to="/members">Manage member roles <span className="muted">→</span></Link>
-            <Link className="quick" to="/libraries?new=1">Create a library <span className="muted">→</span></Link>
+            {isAdmin ? (
+              <>
+                <Link className="quick" to="/members">Manage member roles <span className="muted">→</span></Link>
+                <Link className="quick" to="/libraries?new=1">Create a library <span className="muted">→</span></Link>
+              </>
+            ) : (
+              <Link className="quick" to="/members?new=1">Add a member <span className="muted">→</span></Link>
+            )}
           </div>
         </section>
       </div>

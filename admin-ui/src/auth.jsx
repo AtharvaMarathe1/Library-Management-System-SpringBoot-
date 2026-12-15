@@ -33,7 +33,13 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, checking, login, logout, isAdmin: user?.role === 'ADMIN' }}>
+    <AuthContext.Provider value={{
+      user, checking, login, logout,
+      isAdmin: user?.role === 'ADMIN',
+      // The library a librarian is limited to (undefined = admin, sees everything;
+      // -1 = librarian with no library yet, sees nothing).
+      scope: user?.role === 'ADMIN' ? undefined : (user?.libraryId ?? -1),
+    }}>
       {children}
     </AuthContext.Provider>
   );

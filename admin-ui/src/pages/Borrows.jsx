@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
-import { copyStats, Empty, ErrorBox, Field, formatDate, loadAll, Modal, nextCopy, PageHeader, Pill, useLoad } from '../components/ui.jsx';
+import { copyStats, Empty, ErrorBox, Field, formatDate, loadAll, Modal, nextCopy, PageHeader, Pill, useScopedLoad } from '../components/ui.jsx';
 import { makeLookup, sortBorrows } from '../lookup.js';
 
 const FILTERS = [
@@ -15,7 +15,7 @@ const FILTERS = [
 
 export default function Borrows() {
   const [params, setParams] = useSearchParams();
-  const { data, loading, reload } = useLoad(() => loadAll({
+  const { data, loading, reload } = useScopedLoad(() => loadAll({
     borrows: api.borrows, books: api.books, copies: () => api.copies(), users: api.users,
   }));
   const [filter, setFilter] = useState('ALL');

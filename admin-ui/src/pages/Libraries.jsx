@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, pageContent } from '../api.js';
+import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import { Empty, ErrorBox, Field, loadAll, Modal, PageHeader, useLoad } from '../components/ui.jsx';
+import { Empty, ErrorBox, Field, loadAll, Modal, PageHeader, useScopedLoad } from '../components/ui.jsx';
 
 export default function Libraries() {
+  const { isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
-  const { data, loading, reload } = useLoad(
+  const { data, loading, reload } = useScopedLoad(
     () => loadAll({ libraries: () => api.libraries(search ? { name: search } : {}), users: api.users, books: api.books }),
     [search]
   );
@@ -17,10 +19,10 @@ export default function Libraries() {
 
   useEffect(() => {
     if (params.get('new')) {
-      setEditing({});
+      if (isAdmin) setEditing({});
       setParams({}, { replace: true });
     }
-  }, [params, setParams]);
+  }, [params, setParams, isAdmin]);
 
   // Search on the server (the libraries endpoint supports ?name=), shortly after typing stops.
   useEffect(() => {
@@ -48,12 +50,16 @@ export default function Libraries() {
 
   return (
     <>
-      <PageHeader title="Libraries" subtitle="Branches in the Libra network">
-        <div className="search">
-          <Icon name="search" />
-          <input className="input" placeholder="Search by name" aria-label="Search libraries" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <button className="btn btn-primary" onClick={() => setEditing({})}><Icon name="plus" /> New library</button>
+      <PageHeader title={isAdmin ? 'Libraries' : 'My library'} subtitle={isAdmin ? 'Branches in the Libra network' : 'The library you are assigned to'}>
+        {isAdmin && (
+          <>
+            <div className="search">
+              <Icon name="search" />
+              <input className="input" placeholder="Search by name" aria-label="Search libraries" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <button className="btn btn-primary" onClick={() => setEditing({})}><Icon name="plus" /> New library</button>
+          </>
+        )}
       </PageHeader>
 
       <ErrorBox errors={[...(data?.errors || []), error]} />
@@ -78,7 +84,7 @@ export default function Libraries() {
                     <td>{bookCount(l.libraryId)}</td>
                     <td className="actions">
                       <button className="btn btn-sm" onClick={() => setEditing(l)}>Edit</button>
-                      <button className="btn btn-sm btn-danger" onClick={() => remove(l)}>Delete</button>
+                      {isAdmin && <button className="btn btn-sm btn-danger" onClick={() => remove(l)}>Delete</button>}
                     </td>
                   </tr>
                 ))}

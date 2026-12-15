@@ -1,27 +1,31 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, pageContent } from '../api.js';
+import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import { copyStats, Empty, ErrorBox, Field, loadAll, Modal, PageHeader, useLoad } from '../components/ui.jsx';
+import { copyStats, Empty, ErrorBox, Field, loadAll, Modal, PageHeader, useScopedLoad } from '../components/ui.jsx';
 
 const EMPTY_BOOK = { name: '', author: '', category: '', description: '', imgURL: '', libraryid: '', quantity: 1 };
 
 export default function Books() {
+  const { scope } = useAuth(); // a librarian's library (undefined for the admin)
   const [params, setParams] = useSearchParams();
-  const { data, loading, reload } = useLoad(() => loadAll({
+  const { data, loading, reload } = useScopedLoad(() => loadAll({
     books: api.books, copies: () => api.copies(), libraries: () => api.libraries(),
   }));
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [editing, setEditing] = useState(null); // book object, or EMPTY_BOOK for new
   const [error, setError] = useState(null);
+  // A librarian's new books always go to their own library.
+  const newBook = scope !== undefined ? { ...EMPTY_BOOK, libraryid: scope } : EMPTY_BOOK;
 
   useEffect(() => {
     if (params.get('new')) {
-      setEditing(EMPTY_BOOK);
+      setEditing(newBook);
       setParams({}, { replace: true });
     }
-  }, [params, setParams]);
+  }, [params, setParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const books = data?.books || [];
   const libraries = pageContent(data?.libraries);
@@ -59,7 +63,7 @@ export default function Books() {
           <option value="">All categories</option>
           {categories.map((c) => <option key={c}>{c}</option>)}
         </select>
-        <button className="btn btn-primary" onClick={() => setEditing(EMPTY_BOOK)}><Icon name="plus" /> Add book</button>
+        <button className="btn btn-primary" onClick={() => setEditing(newBook)}><Icon name="plus" /> Add book</button>
       </PageHeader>
 
       <ErrorBox errors={[...(data?.errors || []), error]} />
@@ -108,6 +112,7 @@ export default function Books() {
         <BookForm
           book={editing}
           libraries={libraries}
+          locked={scope !== undefined}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); reload(); }}
         />
@@ -116,7 +121,7 @@ export default function Books() {
   );
 }
 
-function BookForm({ book, libraries, onClose, onSaved }) {
+function BookForm({ book, libraries, locked, onClose, onSaved }) {
   const isNew = !book.bookid;
   const [form, setForm] = useState({ ...book, libraryid: book.libraryid || '' });
   const [error, setError] = useState(null);
@@ -168,9 +173,9 @@ function BookForm({ book, libraries, onClose, onSaved }) {
         <Field label="Description"><textarea className="input" rows={3} value={form.description || ''} onChange={set('description')} /></Field>
         <Field label="Cover image URL" hint="Optional. A link starting with http:// or https://"><input className="input" value={form.imgURL || ''} onChange={set('imgURL')} /></Field>
         <div className="field-row">
-          <Field label="Library">
-            <select className="input" value={form.libraryid} onChange={set('libraryid')}>
-              <option value="">— none —</option>
+          <Field label="Library" hint={locked ? 'Books you add belong to your library.' : undefined}>
+            <select className="input" value={form.libraryid} onChange={set('libraryid')} disabled={locked}>
+              {!locked && <option value="">— none —</option>}
               {libraries.map((l) => <option key={l.libraryId} value={l.libraryId}>{l.libraryName}</option>)}
             </select>
           </Field>

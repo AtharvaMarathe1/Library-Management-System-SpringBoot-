@@ -1,15 +1,12 @@
 // All backend calls go through the API gateway (see vite.config.js).
 // The gateway routes by Eureka service name: /<service-name>/<path>.
-//
-// Heads-up: two services register under swapped names in their
-// application.properties, so the paths below look backwards on purpose:
-//   inventoryService (book copies) -> "library-service"
-//   libraryService   (libraries)   -> "inventory-service"
+//   inventoryService (book copies) -> "inventory-service"
+//   libraryService   (libraries)   -> "library-service"
 const BASE = '/api';
 const USERS = `${BASE}/user-service`;
 const BOOKS = `${BASE}/book-service`;
-const COPIES = `${BASE}/library-service/api/book-copies`;
-const LIBRARIES = `${BASE}/inventory-service/admin/libraries`;
+const COPIES = `${BASE}/inventory-service/api/book-copies`;
+const LIBRARIES = `${BASE}/library-service/admin/libraries`;
 const BORROW = `${BASE}/circulation-service/borrow`;
 
 export class ApiError extends Error {

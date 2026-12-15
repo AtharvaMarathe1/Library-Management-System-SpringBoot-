@@ -23,6 +23,28 @@ export function makeLookup({ books, copies, users }) {
   };
 }
 
+// Keeps only what belongs to one library: the library itself, its books, their
+// copies, and borrow requests for those copies. libraryId undefined = no limit.
+export function applyScope(data, libraryId) {
+  if (!data || libraryId === undefined) return data;
+  const lib = Number(libraryId);
+  const out = { ...data };
+  if (data.libraries) {
+    const list = Array.isArray(data.libraries) ? data.libraries : data.libraries.content || [];
+    out.libraries = list.filter((l) => Number(l.libraryId) === lib);
+  }
+  if (data.books) out.books = data.books.filter((b) => Number(b.libraryid) === lib);
+  if (data.copies && out.books) {
+    const bookIds = new Set(out.books.map((b) => Number(b.bookid)));
+    out.copies = data.copies.filter((c) => bookIds.has(Number(c.bookId)));
+  }
+  if (data.borrows && out.copies) {
+    const copyIds = new Set(out.copies.map((c) => Number(c.id)));
+    out.borrows = data.borrows.filter((r) => copyIds.has(Number(r.bookcopyid)));
+  }
+  return out;
+}
+
 // Newest borrow requests first.
 export function sortBorrows(list) {
   return [...(list || [])].sort((a, b) => (b.borrowedBookId ?? 0) - (a.borrowedBookId ?? 0));

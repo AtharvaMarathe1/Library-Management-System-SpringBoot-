@@ -30,9 +30,8 @@ Every request goes to `/api/...`, which the Vite dev server forwards to the
 gateway (see `vite.config.js`). The gateway routes by Eureka name,
 for example `/api/book-service/emp/find`. All paths live in `src/api.js`.
 
-Note: inventoryService registers as `library-service` and libraryService as
-`inventory-service` (the names are swapped in their properties files), so
-the paths in `src/api.js` follow that.
+inventoryService (book copies) registers as `inventory-service` and
+libraryService (libraries) as `library-service`.
 
 ## Pages
 

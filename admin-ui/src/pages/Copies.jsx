@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
-import { copyStats, Empty, ErrorBox, loadAll, PageHeader, Pill, useLoad } from '../components/ui.jsx';
+import { copyStats, Empty, ErrorBox, loadAll, PageHeader, Pill, useScopedLoad } from '../components/ui.jsx';
 
 export default function Copies() {
   const [params, setParams] = useSearchParams();
   const bookId = params.get('book') || '';
-  const { data, loading, reload } = useLoad(() => loadAll({ books: api.books, copies: () => api.copies() }));
+  const { data, loading, reload } = useScopedLoad(() => loadAll({ books: api.books, copies: () => api.copies() }));
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
