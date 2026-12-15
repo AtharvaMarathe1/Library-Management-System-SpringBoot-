@@ -39,6 +39,12 @@ async function request(method, url, body) {
   if (!res.ok) {
     throw new ApiError(errorMessage(res.status, data), res.status);
   }
+  // A web page instead of JSON means the request never reached the backend
+  // (for example a hosting rewrite served index.html). Fail loudly instead of
+  // handing HTML to the pages, which would crash them.
+  if (typeof data === 'string' && /^\s*<(!doctype|html)/i.test(data)) {
+    throw new ApiError(`Got a web page instead of data from ${url}. The /api forwarding is not reaching the gateway.`, res.status);
+  }
   return data;
 }
 
