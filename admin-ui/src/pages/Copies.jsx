@@ -61,16 +61,17 @@ export default function Copies() {
           ) : (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Book</th><th>Total copies</th><th>On shelf</th><th>Issued</th><th className="actions"></th></tr></thead>
+                <thead><tr><th>Book</th><th>Total copies</th><th>On shelf</th><th>Reserved</th><th>Issued</th><th className="actions"></th></tr></thead>
                 <tbody>
                   {books.map((b) => {
-                    const s = stats[b.bookid] || { total: 0, available: 0 };
+                    const s = stats[b.bookid] || { total: 0, available: 0, reserved: 0, issued: 0 };
                     return (
                       <tr key={b.bookid}>
                         <td><div className="cell-main">{b.name}</div><div className="cell-sub">{b.author}</div></td>
                         <td>{s.total}</td>
                         <td>{s.available}</td>
-                        <td>{s.total - s.available}</td>
+                        <td>{s.reserved}</td>
+                        <td>{s.issued}</td>
                         <td className="actions"><button className="btn btn-sm" onClick={() => setParams({ book: b.bookid })}>Manage</button></td>
                       </tr>
                     );
@@ -86,7 +87,7 @@ export default function Copies() {
             <div className="card-head">
               <h2>{book.name}</h2>
               <span className="muted push" style={{ fontSize: 14 }}>
-                {stats[bookId]?.available || 0} on shelf · {selected.length - (stats[bookId]?.available || 0)} issued
+                {stats[bookId]?.available || 0} on shelf · {stats[bookId]?.reserved || 0} reserved · {stats[bookId]?.issued || 0} issued
               </span>
             </div>
             {selected.length === 0 ? (
@@ -121,7 +122,7 @@ export default function Copies() {
             <div className="card card-pad">
               <h2 style={{ fontSize: 18 }}>How issuing works</h2>
               <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>
-                A copy becomes ISSUED when its borrow request is approved, and goes back ON SHELF when the request is marked returned or rejected.
+                A new borrow request reserves the lowest-numbered copy ON SHELF (RESERVED). Approving it makes the copy ISSUED; rejecting or deleting the request, or marking the book returned, puts it back ON SHELF.
               </p>
             </div>
           </section>

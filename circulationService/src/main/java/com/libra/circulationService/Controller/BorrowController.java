@@ -38,6 +38,15 @@ public class BorrowController {
         return ResponseEntity.ok(service.createRequest(bookcopyid, userid));
     }
 
+    // 1b CREATE for a book: the lowest-numbered copy on the shelf is reserved automatically
+    @PostMapping("/book")
+    public ResponseEntity<BorrowBook> createForBook(
+            @RequestParam Long bookId,
+            @RequestParam Long userid) {
+
+        return ResponseEntity.ok(service.createRequestForBook(bookId, userid));
+    }
+
     // 2️⃣ DELETE
     @DeleteMapping
     public ResponseEntity<Void> delete(

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
-import { copyStats, Empty, ErrorBox, Field, formatDate, loadAll, Modal, PageHeader, Pill, useLoad } from '../components/ui.jsx';
+import { copyStats, Empty, ErrorBox, Field, formatDate, loadAll, Modal, nextCopy, PageHeader, Pill, useLoad } from '../components/ui.jsx';
 import { makeLookup, sortBorrows } from '../lookup.js';
 
 const FILTERS = [
@@ -132,22 +132,23 @@ export default function Borrows() {
 }
 
 function NewBorrow({ data, onClose, onSaved }) {
-  const users = [...(data?.users || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  // Anyone except the admin can borrow.
+  const users = (data?.users || []).filter((u) => u.role !== 'ADMIN').sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const books = [...(data?.books || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const stats = copyStats(data?.copies);
   const [userId, setUserId] = useState('');
   const [bookId, setBookId] = useState('');
-  const [copyId, setCopyId] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const free = (stats[bookId]?.copies || []).filter((c) => c.status === 'NOT_ISSUED');
+  const copy = bookId ? nextCopy(stats, bookId) : null;
 
   async function save(e) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await api.createBorrow(copyId, userId);
+      // The backend reserves the lowest-numbered copy on the shelf.
+      await api.createBorrowForBook(bookId, userId);
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -161,12 +162,14 @@ function NewBorrow({ data, onClose, onSaved }) {
       onClose={onClose}
       footer={<>
         <button className="btn" type="button" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" type="submit" form="borrow-form" disabled={busy || !userId || !copyId}>{busy ? 'Creating…' : 'Create request'}</button>
+        <button className="btn btn-primary" type="submit" form="borrow-form" disabled={busy || !userId || !copy}>{busy ? 'Creating…' : 'Create request'}</button>
       </>}
     >
       <form id="borrow-form" onSubmit={save} style={{ display: 'contents' }}>
         <ErrorBox errors={error} />
-        <p className="muted" style={{ margin: 0, fontSize: 14 }}>The request starts as PENDING. Approve it to issue the copy.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+          The lowest-numbered copy on the shelf is reserved for this request until it is approved or rejected.
+        </p>
         <Field label="Member">
           <select className="input" required value={userId} onChange={(e) => setUserId(e.target.value)}>
             <option value="">Choose a member…</option>
@@ -174,7 +177,7 @@ function NewBorrow({ data, onClose, onSaved }) {
           </select>
         </Field>
         <Field label="Book">
-          <select className="input" required value={bookId} onChange={(e) => { setBookId(e.target.value); setCopyId(''); }}>
+          <select className="input" required value={bookId} onChange={(e) => setBookId(e.target.value)}>
             <option value="">Choose a book…</option>
             {books.map((b) => {
               const n = (stats[b.bookid]?.copies || []).filter((c) => c.status === 'NOT_ISSUED').length;
@@ -182,12 +185,11 @@ function NewBorrow({ data, onClose, onSaved }) {
             })}
           </select>
         </Field>
-        <Field label="Copy" hint={bookId && free.length === 0 ? 'No copies of this book are on the shelf.' : undefined}>
-          <select className="input" required value={copyId} disabled={!bookId} onChange={(e) => setCopyId(e.target.value)}>
-            <option value="">Choose a copy…</option>
-            {free.map((c) => <option key={c.id} value={c.id}>Copy #{c.copyNumber} (id {c.id})</option>)}
-          </select>
-        </Field>
+        {bookId && (
+          copy
+            ? <div className="notice">Copy #{copy.copyNumber} will be reserved for this request.</div>
+            : <div className="error-box">No copies of this book are on the shelf.</div>
+        )}
       </form>
     </Modal>
   );

@@ -62,6 +62,7 @@ const STATUS = {
   SUBMITTED: { label: 'RETURNED', cls: 'pill-submitted' },
   ISSUED: { label: 'ISSUED', cls: 'pill-pending' },
   NOT_ISSUED: { label: 'ON SHELF', cls: 'pill-approved' },
+  RESERVED: { label: 'RESERVED', cls: 'pill-submitted' },
   ADMIN: { label: 'ADMIN', cls: 'pill-submitted' },
   LIBRARIAN: { label: 'LIBRARIAN', cls: 'pill-approved' },
   USER: { label: 'USER', cls: 'pill-neutral' },
@@ -113,14 +114,23 @@ export function formatDate(d) {
   return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-// Groups book copies by bookId: { [bookId]: { total, available, copies } }
+// Groups book copies by bookId: { [bookId]: { total, available, reserved, issued, copies } }
+// "available" = on the shelf (NOT_ISSUED); copies are sorted by copy number.
 export function copyStats(copies) {
   const map = {};
   for (const c of copies || []) {
-    const s = (map[c.bookId] ||= { total: 0, available: 0, copies: [] });
+    const s = (map[c.bookId] ||= { total: 0, available: 0, reserved: 0, issued: 0, copies: [] });
     s.total += 1;
     if (c.status === 'NOT_ISSUED') s.available += 1;
+    else if (c.status === 'RESERVED') s.reserved += 1;
+    else if (c.status === 'ISSUED') s.issued += 1;
     s.copies.push(c);
   }
+  for (const s of Object.values(map)) s.copies.sort((a, b) => a.copyNumber - b.copyNumber);
   return map;
+}
+
+// The copy a new borrow request will reserve: lowest copy number on the shelf.
+export function nextCopy(stats, bookId) {
+  return (stats[bookId]?.copies || []).find((c) => c.status === 'NOT_ISSUED');
 }

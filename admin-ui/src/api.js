@@ -72,7 +72,11 @@ export const api = {
 
   // Users
   users: () => request('GET', `${USERS}/users/`),
-  setRole: (id, role) => request('PUT', `${USERS}/users/${id}/role?${qs({ role })}`),
+  // member: { name, email, phoneNo, password, role: 'USER'|'LIBRARIAN', libraryId }
+  createMember: (member) => request('POST', `${USERS}/users`, member),
+  // role: 'USER' | 'LIBRARIAN'; libraryId is required for LIBRARIAN
+  setRole: (id, role, libraryId) =>
+    request('PUT', `${USERS}/users/${id}/role?${qs(libraryId ? { role, libraryId } : { role })}`),
 
   // Books (book-service, mapped under /emp)
   books: () => request('GET', `${BOOKS}/emp/find`),
@@ -92,7 +96,8 @@ export const api = {
 
   // Borrow requests (circulationService)
   borrows: () => request('GET', BORROW),
-  createBorrow: (bookcopyid, userid) => request('POST', `${BORROW}?${qs({ bookcopyid, userid })}`),
+  // Reserves the lowest-numbered copy of the book that is on the shelf.
+  createBorrowForBook: (bookId, userid) => request('POST', `${BORROW}/book?${qs({ bookId, userid })}`),
   setBorrowStatus: (id, status) => request('PUT', `${BORROW}/${id}/status?${qs({ status })}`),
   deleteBorrow: (bookcopyid, userid) => request('DELETE', `${BORROW}?${qs({ bookcopyid, userid })}`),
 };

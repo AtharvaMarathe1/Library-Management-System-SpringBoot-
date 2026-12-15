@@ -21,6 +21,9 @@ public interface BookCopyRepository extends JpaRepository<com.libra.inventorySer
     List<BookCopy> findByBookIdOrderByCopyNumberAsc(Long bookId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<BookCopy> findFirstByBookIdAndStatusOrderByCopyNumberAsc(Long bookId, BookCopyStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from BookCopy b where b.id = :id")
     Optional<BookCopy> findByIdForUpdate(@Param("id") Long id);
 }

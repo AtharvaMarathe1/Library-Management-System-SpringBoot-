@@ -25,6 +25,18 @@ public class BookCopyController {
         return service.list(bookId);
     }
 
+    /** Reserve the lowest-numbered on-shelf copy of a book. Called by circulation-service for a new request. */
+    @PostMapping("/reserve/book/{bookId}")
+    public BookCopy reserveLowestCopy(@PathVariable Long bookId) {
+        return service.reserveLowestCopy(bookId);
+    }
+
+    /** Reserve one specific copy (by copy id). */
+    @PostMapping("/{copyId}/reserve")
+    public BookCopy reserveCopy(@PathVariable Long copyId) {
+        return service.reserveCopy(copyId);
+    }
+
     /** Issue one specific copy (by copy id). Called by circulation-service on approval. */
     @PostMapping("/{copyId}/issue")
     public BookCopy issueCopy(@PathVariable Long copyId) {

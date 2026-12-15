@@ -1,5 +1,7 @@
 package com.libra.userService.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -14,11 +16,22 @@ public class Users {
 	private long id;
 	private String name;
 	private String email;
+	// Accepted in requests but never sent back in any response.
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	private String password;
 	private String address;
 	private String phoneNo;
 	@Enumerated(EnumType.STRING)
 	private Role role;
+	// The one library a LIBRARIAN works at (null for USER and ADMIN).
+	private Long libraryId;
+
+	public Long getLibraryId() {
+		return libraryId;
+	}
+	public void setLibraryId(Long libraryId) {
+		this.libraryId = libraryId;
+	}
 
 	
 	public Users(long id, String name, String email, String password, String address, String phoneNo, String role) {

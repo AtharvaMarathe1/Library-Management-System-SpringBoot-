@@ -88,7 +88,31 @@ public class BookCopyService {
         return repo.findByBookIdOrderByCopyNumberAsc(bookId);
     }
 
-    /** One specific copy: NOT_ISSUED -> ISSUED. Used when a borrow request is approved. */
+    /**
+     * Borrow request for a book: lock the on-shelf copy with the lowest copy
+     * number (NOT_ISSUED -> RESERVED) until the request is approved or rejected.
+     */
+    @Transactional
+    public BookCopy reserveLowestCopy(Long bookId) {
+        BookCopy copy = repo.findFirstByBookIdAndStatusOrderByCopyNumberAsc(bookId, BookCopyStatus.NOT_ISSUED)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "No copies of this book are on the shelf"));
+        copy.setStatus(BookCopyStatus.RESERVED);
+        return copy;
+    }
+
+    /** Borrow request for one specific copy: NOT_ISSUED -> RESERVED. */
+    @Transactional
+    public BookCopy reserveCopy(Long copyId) {
+        BookCopy copy = repo.findByIdForUpdate(copyId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Book copy " + copyId + " not found"));
+        if (copy.getStatus() != BookCopyStatus.NOT_ISSUED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Book copy " + copyId + " is not on the shelf");
+        }
+        copy.setStatus(BookCopyStatus.RESERVED);
+        return copy;
+    }
+
+    /** One specific copy: RESERVED (or NOT_ISSUED) -> ISSUED. Used when a borrow request is approved. */
     @Transactional
     public BookCopy issueCopy(Long copyId) {
         BookCopy copy = repo.findByIdForUpdate(copyId)
@@ -100,7 +124,7 @@ public class BookCopyService {
         return copy;
     }
 
-    /** One specific copy: ISSUED -> NOT_ISSUED. Used when a borrowed book is returned. */
+    /** One specific copy: ISSUED or RESERVED -> NOT_ISSUED. Used on return, rejection or deletion. */
     @Transactional
     public BookCopy releaseCopy(Long copyId) {
         BookCopy copy = repo.findByIdForUpdate(copyId)
